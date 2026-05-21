@@ -1,0 +1,93 @@
+@use './variables' as *;
+
+// ── Modal sizing & body ───────────────────────────────────────────────────────
+
+.history-modal {
+  max-width: 36rem;
+  overflow: hidden;
+
+  &__body {
+    padding: 1rem 1.5rem;
+    max-height: 24rem;
+    overflow-y: auto;
+    overflow-x: auto;
+  }
+
+  &__empty {
+    text-align: center;
+    padding: 2rem 0;
+    font-size: 0.875rem;
+    color: $gray-400;
+    margin: 0;
+  }
+}
+
+// ── Price history table ───────────────────────────────────────────────────────
+
+.history-table {
+  width: 100%;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+  white-space: nowrap;
+
+  thead tr {
+    border-bottom: 1px solid $gray-100;
+  }
+
+  th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $gray-400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0 0.75rem 0.75rem;
+    text-align: right;
+
+    &:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+
+    &:last-child {
+      padding-right: 0;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid $gray-50;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  td {
+    padding: 0.625rem 0.75rem;
+    text-align: right;
+    color: $gray-500;
+    font-variant-numeric: tabular-nums;
+
+    &:first-child {
+      text-align: left;
+      padding-left: 0;
+    }
+
+    &:last-child {
+      padding-right: 0;
+    }
+
+    &:nth-child(3) {
+      font-weight: 500;
+      color: $gray-900;
+    }
+  }
+}
+
+// ── Price change indicator ────────────────────────────────────────────────────
+
+.price-diff {
+  font-weight: 500;
+
+  &--up   { color: $red-500; }
+  &--down { color: $green-600; }
+}

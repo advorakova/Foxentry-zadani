@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getPriceHistory } from '../api/products'
 import type { PriceHistoryEntry, Product } from '../api/types'
+import { useFocusTrap } from '../hooks/useFocusTrap'
+import '../styles/PriceHistoryModal.scss'
 
 interface Props {
   product: Product
@@ -11,11 +13,7 @@ export function PriceHistoryModal({ product, onClose }: Props) {
   const [history, setHistory] = useState<PriceHistoryEntry[]>([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const trapRef = useFocusTrap<HTMLDivElement>(onClose)
 
   useEffect(() => {
     getPriceHistory(product.id)
@@ -24,46 +22,50 @@ export function PriceHistoryModal({ product, onClose }: Props) {
   }, [product.id])
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal history-modal" ref={trapRef} onClick={e => e.stopPropagation()}>
+        <div className="modal__header">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Historie cen</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{product.name}</p>
+            <h2 className="modal__title">Historie cen</h2>
+            <p className="modal__subtitle">{product.name}</p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition text-xl leading-none">×</button>
+          <button onClick={onClose} className="modal__close">×</button>
         </div>
 
-        <div className="px-6 py-4 max-h-96 overflow-y-auto">
-          {loading && <p className="text-sm text-gray-400 text-center py-8">Načítám…</p>}
+        <div className="history-modal__body">
+          {loading && <p className="history-modal__empty">Načítám…</p>}
+
           {!loading && history.length === 0 && (
-            <p className="text-sm text-gray-400 text-center py-8">Žádné záznamy o změnách ceny.</p>
+            <p className="history-modal__empty">Žádné záznamy o změnách ceny.</p>
           )}
+
           {!loading && history.length > 0 && (
-            <table className="w-full text-sm">
+            <table className="history-table">
               <thead>
-                <tr className="text-xs font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100">
-                  <th className="text-left pb-3">Datum</th>
-                  <th className="text-right pb-3">Stará cena</th>
-                  <th className="text-right pb-3">Nová cena</th>
-                  <th className="text-right pb-3">Změna</th>
+                <tr>
+                  <th>Datum</th>
+                  <th>Stará cena</th>
+                  <th>Nová cena</th>
+                  <th>Změna</th>
                 </tr>
               </thead>
               <tbody>
                 {history.map(entry => {
                   const diff = entry.newPrice - entry.oldPrice
                   return (
-                    <tr key={entry.id} className="border-b border-gray-50 last:border-0">
-                      <td className="py-3 text-gray-500">
+                    <tr key={entry.id}>
+                      <td>
                         {new Date(entry.changedAt).toLocaleDateString('cs-CZ', {
                           day: '2-digit', month: '2-digit', year: 'numeric',
                           hour: '2-digit', minute: '2-digit',
                         })}
                       </td>
-                      <td className="py-3 text-right text-gray-500">{entry.oldPrice.toFixed(2)} Kč</td>
-                      <td className="py-3 text-right font-medium">{entry.newPrice.toFixed(2)} Kč</td>
-                      <td className={`py-3 text-right font-medium ${diff >= 0 ? 'text-red-500' : 'text-green-600'}`}>
-                        {diff >= 0 ? '+' : ''}{diff.toFixed(2)} Kč
+                      <td>{entry.oldPrice.toFixed(2)} Kč</td>
+                      <td>{entry.newPrice.toFixed(2)} Kč</td>
+                      <td>
+                        <span className={`price-diff${diff >= 0 ? ' price-diff--up' : ' price-diff--down'}`}>
+                          {diff >= 0 ? '+' : ''}{diff.toFixed(2)} Kč
+                        </span>
                       </td>
                     </tr>
                   )

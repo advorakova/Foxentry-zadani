@@ -1,0 +1,395 @@
+@use './variables' as *;
+
+// ── Table card wrapper ────────────────────────────────────────────────────────
+
+.product-table {
+  background-color: white;
+  border-radius: $radius-xl;
+  border: 1px solid $gray-200;
+  box-shadow: $shadow-sm;
+  overflow: hidden;
+
+  &--empty {
+    padding: 4rem;
+    text-align: center;
+    color: $gray-400;
+    font-size: 0.875rem;
+  }
+
+  &__scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+
+    &::-webkit-scrollbar        { height: 4px; }
+    &::-webkit-scrollbar-track  { background: $gray-100; }
+    &::-webkit-scrollbar-thumb  {
+      background: $gray-300;
+      border-radius: $radius-full;
+      &:hover { background: $gray-400; }
+    }
+  }
+
+  table {
+    width: 100%;
+    font-size: 0.875rem;
+    border-collapse: collapse;
+  }
+
+  // ── Head ───────────────────────────────────────────────────────────────────
+
+  thead tr {
+    background-color: $gray-50;
+    border-bottom: 1px solid $gray-200;
+  }
+
+  th {
+    padding: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: $gray-400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    position: relative;
+
+    &.th-actions {
+      padding: 0.875rem 1.25rem;
+      text-align: right;
+    }
+  }
+
+  // ── Body ───────────────────────────────────────────────────────────────────
+
+  tbody tr {
+    border-bottom: 1px solid $gray-100;
+    transition: background-color 0.15s ease;
+
+    &:last-child  { border-bottom: none; }
+    &:hover       { background-color: rgb(249 250 251 / 0.5); }
+  }
+
+  tbody td {
+    padding: 1rem 1.25rem;
+    text-align: right;
+
+    &:nth-child(2) { text-align: left; }
+
+    &:nth-child(3) { font-weight: 600; color: $gray-900; }
+
+    &:nth-child(5) { text-align: center; }
+  }
+
+  &__row--inactive {
+    background-color: $gray-50;
+
+    td { color: $gray-400; }
+
+    td:nth-child(3) { color: $gray-400; font-weight: 500; }
+
+    .product-name               { color: $gray-400; }
+    .stock-count,
+    .stock-count--low,
+    .stock-count--empty         { color: $gray-400; }
+
+    &:hover { background-color: $gray-100; }
+  }
+}
+
+// ── Column resize handle ──────────────────────────────────────────────────────
+
+.col-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 1;
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: 2px;
+    top: 20%;
+    bottom: 20%;
+    width: 2px;
+    background-color: $gray-200;
+    border-radius: 1px;
+    transition: background-color 0.15s ease;
+  }
+
+  &:hover::after,
+  &--active::after {
+    background-color: $primary;
+  }
+}
+
+// ── Desktop: no text wrap, ellipsis on overflow ───────────────────────────────
+
+@media (min-width: 721px) {
+  .product-table tbody td {
+    white-space: nowrap;
+  }
+
+  .product-table__table--fixed tbody td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 0;
+  }
+
+  .product-table__table--fixed .status-badge__label {
+    display: none;
+  }
+
+  .product-table__table--fixed .status-badge {
+    padding: 0.25rem;
+    gap: 0;
+  }
+}
+
+// ── ID cell ───────────────────────────────────────────────────────────────────
+
+.td-id {
+  color: $gray-400;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 721px) {
+  .product-name__id { display: none; }
+}
+
+// ── Sort button ───────────────────────────────────────────────────────────────
+
+.th-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0.875rem 1.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $gray-400;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  justify-content: flex-end;
+  transition: color 0.15s ease;
+
+  &:hover           { color: $gray-600; }
+  &--asc, &--desc   { color: $gray-700; }
+  &--left           { justify-content: flex-start; }
+  &--center         { justify-content: center; }
+
+  &__icon {
+    display: inline-block;
+    position: relative;
+    width: 0.5rem;
+    height: 0.6875rem;
+    flex-shrink: 0;
+
+    &::before, &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 3.5px solid transparent;
+      border-right: 3.5px solid transparent;
+      transition: border-color 0.15s ease;
+    }
+
+    &::before { top: 0;    border-bottom: 4px solid $gray-300; }
+    &::after  { bottom: 0; border-top:    4px solid $gray-300; }
+  }
+
+  &--asc  &__icon::before { border-bottom-color: $gray-700; }
+  &--desc &__icon::after  { border-top-color: $gray-700; }
+}
+
+// ── Cell content ──────────────────────────────────────────────────────────────
+
+.product-name {
+  font-weight: 500;
+  color: $gray-900;
+
+  &__id {
+    margin-left: 0.5rem;
+    font-size: 0.75rem;
+    color: $gray-400;
+    font-weight: 400;
+  }
+}
+
+.stock-count {
+  font-weight: 500;
+  color: $gray-700;
+  &--empty { color: $red-500; }
+  &--low   { color: $amber-500; }
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.125rem 0.5rem;
+  border-radius: $radius-full;
+
+  &__dot {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: $radius-full;
+    flex-shrink: 0;
+  }
+
+  &--active {
+    background-color: $green-50;
+    color: $green-700;
+    .status-badge__dot { background-color: $green-500; }
+  }
+
+  &--inactive {
+    background-color: $gray-100;
+    color: $gray-500;
+    .status-badge__dot { background-color: $gray-400; }
+  }
+}
+
+// ── Row action buttons ────────────────────────────────────────────────────────
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.btn-row {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: $radius-sm;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  &--history {
+    color: $gray-400;
+    &:hover { color: $gray-700; background-color: $gray-100; }
+  }
+
+  &--edit {
+    color: $primary;
+    font-weight: 500;
+    &:hover { color: $primary-hover; background-color: $primary-light; }
+  }
+
+  &--remove {
+    color: $red-500;
+    &:hover { color: $red-700; background-color: $red-50; }
+  }
+}
+
+// ── Mobile card layout ────────────────────────────────────────────────────────
+
+@media (max-width: 720px) {
+  .product-table {
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+
+    &__scroll { overflow-x: visible; }
+
+    table   { display: block; }
+    thead   { display: none; }
+    tbody   { display: flex; flex-direction: column; gap: 0.625rem; }
+
+    tbody tr {
+      display: block;
+      border: 1px solid $gray-200;
+      border-radius: $radius-xl;
+      padding: 0.875rem 1rem;
+      background-color: white;
+      box-shadow: $shadow-sm;
+      transition: box-shadow 0.15s ease;
+
+      &:last-child { border: 1px solid $gray-200; }
+      &:hover { background-color: white; box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); }
+
+      &.product-table__row--inactive {
+        background-color: $gray-50;
+        &:hover { background-color: $gray-100; box-shadow: $shadow-sm; }
+      }
+    }
+
+    .td-id { display: none; }
+
+    tbody td:nth-child(2) {
+      display: flex;
+      align-items: center;
+      padding: 0 0 0.625rem;
+      margin-bottom: 0.5rem;
+      border-bottom: 1px solid $gray-100;
+      text-align: left;
+
+      .product-name { font-size: 0.9375rem; }
+      &::before { display: none; }
+    }
+
+    tbody td[data-label] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.3rem 0;
+      text-align: right;
+      font-weight: inherit;
+      color: inherit;
+
+      &::before {
+        content: attr(data-label);
+        font-size: 0.6875rem;
+        font-weight: 600;
+        color: $gray-400;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        flex-shrink: 0;
+      }
+    }
+
+    tbody td[data-label="Cena"] {
+      font-weight: 600;
+      color: $gray-900;
+    }
+
+    &__row--inactive td[data-label="Cena"] {
+      font-weight: 500;
+      color: $gray-400;
+    }
+
+    tbody td:last-child {
+      display: block;
+      padding: 0.625rem 0 0;
+      margin-top: 0.5rem;
+      border-top: 1px solid $gray-100;
+      text-align: left;
+
+      &::before { display: none; }
+
+      .row-actions { justify-content: flex-start; gap: 0.5rem; }
+      .btn-row { padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+    }
+
+    &--empty {
+      border: 1px solid $gray-200;
+      border-radius: $radius-xl;
+      box-shadow: $shadow-sm;
+      background: white;
+      padding: 3rem 1.5rem;
+    }
+  }
+}

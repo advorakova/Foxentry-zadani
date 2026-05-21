@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Product } from '../api/types'
+import { useFocusTrap } from '../hooks/useFocusTrap'
+import '../styles/ProductModal.scss'
 
 interface Props {
   product?: Product
@@ -14,13 +16,9 @@ export function ProductModal({ product, onClose, onSave }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const trapRef = useFocusTrap<HTMLDivElement>(onClose)
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault()
     setSaving(true)
     setError(null)
@@ -35,34 +33,37 @@ export function ProductModal({ product, onClose, onSave }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-base font-semibold text-gray-900">
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal product-modal" ref={trapRef} onClick={e => e.stopPropagation()}>
+        <div className="modal__header">
+          <h2 className="modal__title">
             {product ? 'Upravit produkt' : 'Nový produkt'}
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition text-xl leading-none">×</button>
+          <button onClick={onClose} className="modal__close">×</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-6 py-5 flex flex-col gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
-              Název
-            </label>
+        <form onSubmit={handleSubmit} className="product-modal__form">
+          <div className="form-group">
+            <div className="form-label-row">
+              <label className="form-label">Název</label>
+              <span className={`form-counter${name.length >= 45 ? ' form-counter--warn' : ''}${name.length === 50 ? ' form-counter--limit' : ''}`}>
+                {name.length}/50
+              </span>
+            </div>
             <input
+              autoFocus
               value={name}
               onChange={e => setName(e.target.value)}
               required
               minLength={2}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#e8522a]/30 focus:border-[#e8522a] transition"
+              maxLength={50}
+              className="form-input"
               placeholder="Název produktu"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
-              Cena (Kč)
-            </label>
+          <div className="form-group">
+            <label className="form-label">Cena (Kč)</label>
             <input
               type="number"
               value={price}
@@ -70,41 +71,31 @@ export function ProductModal({ product, onClose, onSave }: Props) {
               required
               min={0}
               step="0.01"
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#e8522a]/30 focus:border-[#e8522a] transition"
+              className="form-input"
               placeholder="0.00"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
-              Počet na skladě
-            </label>
+          <div className="form-group">
+            <label className="form-label">Počet na skladě</label>
             <input
               type="number"
               value={stock}
               onChange={e => setStock(e.target.value)}
               required
               min={0}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#e8522a]/30 focus:border-[#e8522a] transition"
+              className="form-input"
               placeholder="0"
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="product-modal__error">{error}</p>}
 
-          <div className="flex gap-3 pt-1">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 bg-[#e8522a] hover:bg-[#c94420] disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition"
-            >
+          <div className="modal__actions">
+            <button type="submit" disabled={saving} className="btn-primary">
               {saving ? 'Ukládám…' : 'Uložit'}
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium py-2.5 rounded-lg transition"
-            >
+            <button type="button" onClick={onClose} className="btn-secondary">
               Zrušit
             </button>
           </div>

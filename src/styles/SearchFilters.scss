@@ -1,0 +1,139 @@
+@use './variables' as *;
+
+.filters {
+  background-color: white;
+  border-radius: $radius-xl;
+  border: 1px solid $gray-200;
+  box-shadow: $shadow-sm;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: flex-end;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 10rem;
+
+    &--narrow {
+      flex: none;
+      width: 8rem;
+    }
+  }
+
+  // ── Search input with clear button ────────────────────────────────────────
+
+  &__input-wrap {
+    position: relative;
+
+    .form-input {
+      padding-right: 2rem;
+    }
+  }
+
+  &__clear {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: $gray-400;
+    font-size: 1.125rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0.125rem 0.25rem;
+    border-radius: $radius-sm;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: $gray-700;
+    }
+  }
+
+  // ── Toggle switch ─────────────────────────────────────────────────────────
+
+  &__checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-bottom: 0.5rem;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+
+    input[type='checkbox'] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 2.25rem;
+      height: 1.25rem;
+      border-radius: $radius-full;
+      background-color: $gray-200;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: background-color 0.2s ease;
+
+      &::after {
+        content: '';
+        position: absolute;
+        width: 0.875rem;
+        height: 0.875rem;
+        border-radius: $radius-full;
+        background-color: white;
+        top: 0.1875rem;
+        left: 0.1875rem;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+        transition: transform 0.2s ease;
+      }
+
+      &:checked {
+        background-color: $primary;
+
+        &::after {
+          transform: translateX(1rem);
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid $primary;
+        outline-offset: 2px;
+      }
+    }
+
+    span {
+      font-size: 0.875rem;
+      color: $gray-600;
+      line-height: 1.4;
+    }
+  }
+
+  // ── Mobile ────────────────────────────────────────────────────────────────
+
+  @media (max-width: 720px) {
+    padding: 0.875rem 1rem;
+
+    &__row {
+      gap: 0.625rem;
+    }
+
+    &__field {
+      min-width: 0;
+
+      &--narrow {
+        width: calc(50% - 0.3125rem);
+      }
+    }
+
+    &__checkbox-group {
+      width: 100%;
+      padding-bottom: 0;
+    }
+  }
+}

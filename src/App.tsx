@@ -1,14 +1,49 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createProduct, deleteProduct, getProducts, updateProduct } from './api/products'
 import type { Product, ProductFilters } from './api/types'
 import { PriceHistoryModal } from './components/PriceHistoryModal'
 import { ProductModal } from './components/ProductModal'
 import { ProductTable } from './components/ProductTable'
 import { SearchFilters } from './components/SearchFilters'
+import './styles/App.scss'
+
+function TableSkeleton() {
+  const rows = [
+    [24, 55], [18, 38], [30, 70], [20, 45], [26, 60],
+  ]
+  return (
+    <div className="product-table">
+      <div className="product-table__scroll">
+        <table style={{ tableLayout: 'auto', width: '100%' }}>
+          <thead>
+            <tr>
+              {['#', 'Produkt', 'Cena', 'Sklad', 'Stav', 'Akce'].map(h => (
+                <th key={h} className="th-actions">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([idW, nameW], i) => (
+              <tr key={i} className="skel-row">
+                <td><span className="skel" style={{ width: `${idW}px` }} /></td>
+                <td><span className="skel" style={{ width: `${nameW}%` }} /></td>
+                <td><span className="skel" style={{ width: '5rem' }} /></td>
+                <td><span className="skel" style={{ width: '4.5rem' }} /></td>
+                <td><span className="skel skel--pill" /></td>
+                <td><span className="skel" style={{ width: '7rem' }} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
 
 export default function App() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [hasLoaded, setHasLoaded] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [filters, setFilters] = useState<ProductFilters>({})
 
@@ -17,16 +52,54 @@ export default function App() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
   const [deleting, setDeleting] = useState(false)
 
+  const deleteDialogRef = useRef<HTMLDivElement>(null)
+
   const loadProducts = useCallback((f: ProductFilters = filters) => {
     setLoading(true)
     setError(null)
     getProducts(f)
-      .then(setProducts)
+      .then(data => {
+        setProducts(data)
+        setHasLoaded(true)
+      })
       .catch(() => setError('Nepodařilo se načíst produkty.'))
       .finally(() => setLoading(false))
   }, [filters])
 
   useEffect(() => { loadProducts({}) }, [])
+
+  useEffect(() => {
+    if (!deleteTarget) return
+
+    const container = deleteDialogRef.current
+    if (!container) return
+
+    const previousFocus = document.activeElement as HTMLElement | null
+    const getFocusable = () =>
+      Array.from(container.querySelectorAll<HTMLElement>('button:not([disabled])'))
+
+    getFocusable()[0]?.focus()
+
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') { setDeleteTarget(null); return }
+      if (e.key !== 'Tab') return
+      const elements = getFocusable()
+      if (!elements.length) return
+      const first = elements[0]
+      const last = elements[elements.length - 1]
+      if (e.shiftKey) {
+        if (document.activeElement === first) { e.preventDefault(); last.focus() }
+      } else {
+        if (document.activeElement === last) { e.preventDefault(); first.focus() }
+      }
+    }
+
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      document.removeEventListener('keydown', handleKey)
+      previousFocus?.focus()
+    }
+  }, [deleteTarget])
 
   function handleSearch(f: ProductFilters) {
     setFilters(f)
@@ -44,68 +117,63 @@ export default function App() {
 
   async function handleDelete() {
     if (!deleteTarget) return
+    const targetId = deleteTarget.id
     setDeleting(true)
     try {
-      await deleteProduct(deleteTarget.id)
+      await deleteProduct(targetId)
       setDeleteTarget(null)
-      loadProducts()
+      setProducts(prev => prev.map(p => p.id === targetId ? { ...p, isActive: false } : p))
     } finally {
       setDeleting(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb]">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-[#e8522a] rounded-lg flex items-center justify-center text-white font-bold text-sm">
-              🦊
-            </div>
-            <span className="font-semibold text-gray-900 text-base">Lišákův obchod</span>
+    <div className="app-layout">
+      <header className="app-header">
+        <div className="app-header__inner">
+          <div className="app-header__brand">
+            <div className="app-header__logo">🦊</div>
+            <span className="app-header__brand-name">Lišákův obchod</span>
           </div>
-          <button
-            onClick={() => setEditTarget('new')}
-            className="bg-[#e8522a] hover:bg-[#c94420] text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
-          >
+          <button onClick={() => setEditTarget('new')} className="btn-primary">
             + Přidat produkt
           </button>
         </div>
       </header>
 
-      {/* Main */}
-      <main className="max-w-6xl mx-auto px-6 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">Evidence produktů</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            {!loading && `${products.length} produktů`}
+      <main className="app-main">
+        <div className="app-main__heading">
+          <h1 className="app-main__title">Evidence produktů</h1>
+          <p className="app-main__count">
+            {hasLoaded && `${products.length} ${products.length === 1 ? 'produkt' : products.length >= 2 && products.length <= 4 ? 'produkty' : 'produktů'}`}
           </p>
         </div>
 
         <SearchFilters onSearch={handleSearch} />
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
-            {error}
-          </div>
-        )}
+        {!hasLoaded && loading && <TableSkeleton />}
 
-        {loading ? (
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-16 text-center">
-            <p className="text-gray-400 text-sm">Načítám produkty…</p>
+        {hasLoaded && (
+          <div
+            className="table-area"
+            style={{
+              opacity: loading ? 0.5 : 1,
+              pointerEvents: loading ? 'none' : 'auto',
+              transition: 'opacity 0.25s ease',
+            }}
+          >
+            {error && <div className="app-error">{error}</div>}
+            <ProductTable
+              products={products}
+              onEdit={p => setEditTarget(p)}
+              onDelete={p => setDeleteTarget(p)}
+              onHistory={p => setHistoryTarget(p)}
+            />
           </div>
-        ) : (
-          <ProductTable
-            products={products}
-            onEdit={p => setEditTarget(p)}
-            onDelete={p => setDeleteTarget(p)}
-            onHistory={p => setHistoryTarget(p)}
-          />
         )}
       </main>
 
-      {/* Create / Edit modal */}
       {editTarget !== null && (
         <ProductModal
           product={editTarget === 'new' ? undefined : editTarget}
@@ -114,31 +182,23 @@ export default function App() {
         />
       )}
 
-      {/* Price history modal */}
       {historyTarget && (
         <PriceHistoryModal product={historyTarget} onClose={() => setHistoryTarget(null)} />
       )}
 
-      {/* Delete confirmation */}
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm px-6 py-6">
-            <h2 className="text-base font-semibold text-gray-900 mb-2">Odebrat produkt</h2>
-            <p className="text-sm text-gray-500 mb-5">
-              Opravdu chcete odebrat <strong>{deleteTarget.name}</strong>? Produkt bude deaktivován.
+        <div className="delete-dialog__overlay" onClick={() => setDeleteTarget(null)}>
+          <div className="delete-dialog__box" ref={deleteDialogRef} onClick={e => e.stopPropagation()}>
+            <h2 className="delete-dialog__title">Deaktivovat produkt</h2>
+            <p className="delete-dialog__text">
+              Opravdu chcete deaktivovat <strong>{deleteTarget.name}</strong>?
+              Produkt zůstane v seznamu jako neaktivní.
             </p>
-            <div className="flex gap-3">
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="flex-1 bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white text-sm font-semibold py-2.5 rounded-lg transition"
-              >
-                {deleting ? 'Odebírám…' : 'Odebrat'}
+            <div className="delete-dialog__actions">
+              <button onClick={handleDelete} disabled={deleting} className="btn-danger">
+                {deleting ? 'Deaktivuji…' : 'Deaktivovat'}
               </button>
-              <button
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium py-2.5 rounded-lg transition"
-              >
+              <button onClick={() => setDeleteTarget(null)} className="btn-secondary">
                 Zrušit
               </button>
             </div>

@@ -1,0 +1,41 @@
+@use './variables' as *;
+
+.product-modal {
+  max-width: 28rem;
+
+  &__form {
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  &__error {
+    font-size: 0.875rem;
+    color: $red-600;
+    margin: 0;
+  }
+}
+
+// ── Label row with character counter ──────────────────────────────────────────
+
+.form-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.375rem;
+
+  .form-label {
+    margin-bottom: 0;
+  }
+}
+
+.form-counter {
+  font-size: 0.6875rem;
+  color: $gray-400;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease;
+
+  &--warn  { color: $amber-500; }
+  &--limit { color: $red-500; }
+}

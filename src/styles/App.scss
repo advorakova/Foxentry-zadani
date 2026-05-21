@@ -1,0 +1,168 @@
+@use './variables' as *;
+
+.app-layout {
+  min-height: 100vh;
+  background-color: $bg-page;
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.app-header {
+  background-color: white;
+  border-bottom: 1px solid $gray-200;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+
+  &__inner {
+    max-width: $container-max;
+    margin: 0 auto;
+    padding: 0 $container-px;
+    height: 4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__logo {
+    width: 2rem;
+    height: 2rem;
+    background-color: $primary;
+    border-radius: $radius;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 0.875rem;
+    flex-shrink: 0;
+  }
+
+  &__brand-name {
+    font-weight: 600;
+    color: $gray-900;
+    font-size: 1rem;
+  }
+}
+
+// ── Main content ──────────────────────────────────────────────────────────────
+
+.app-main {
+  max-width: $container-max;
+  margin: 0 auto;
+  padding: 2rem $container-px;
+
+  &__heading {
+    margin-bottom: 1.5rem;
+  }
+
+  &__title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: $gray-900;
+    margin: 0;
+  }
+
+  &__count {
+    font-size: 0.875rem;
+    color: $gray-500;
+    margin: 0.25rem 0 0;
+    min-height: 1.25rem;
+  }
+}
+
+// ── States ────────────────────────────────────────────────────────────────────
+
+.app-error {
+  background-color: $red-50;
+  border: 1px solid $red-200;
+  color: $red-700;
+  font-size: 0.875rem;
+  border-radius: $radius;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+// ── Skeleton loading ──────────────────────────────────────────────────────────
+
+@keyframes shimmer {
+  from { background-position: -400% 0; }
+  to   { background-position:  400% 0; }
+}
+
+.skel {
+  display: inline-block;
+  height: 0.875rem;
+  border-radius: $radius-sm;
+  background: linear-gradient(90deg, $gray-100 25%, $gray-200 50%, $gray-100 75%);
+  background-size: 400% 100%;
+  animation: shimmer 1.8s ease infinite;
+
+  &--pill {
+    width: 4.5rem;
+    height: 1.25rem;
+    border-radius: $radius-full;
+  }
+}
+
+.skel-row td {
+  padding: 0.875rem 1.25rem;
+  text-align: right;
+
+  &:nth-child(2) { text-align: left; }
+  &:nth-child(5) { text-align: center; }
+}
+
+// ── Delete confirmation dialog ────────────────────────────────────────────────
+
+.delete-dialog {
+  &__overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgb(0 0 0 / 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 1rem;
+  }
+
+  &__box {
+    background-color: white;
+    border-radius: $radius-2xl;
+    box-shadow: $shadow-2xl;
+    width: 100%;
+    max-width: 24rem;
+    padding: 1.5rem;
+  }
+
+  &__title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: $gray-900;
+    margin: 0 0 0.5rem;
+  }
+
+  &__text {
+    font-size: 0.875rem;
+    color: $gray-500;
+    margin: 0 0 1.25rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.75rem;
+
+    > button {
+      flex: 1;
+      padding-top: 0.625rem;
+      padding-bottom: 0.625rem;
+    }
+  }
+}

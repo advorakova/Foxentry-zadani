@@ -1,4 +1,9 @@
+import { useMemo, useRef, useState } from 'react'
 import type { Product } from '../api/types'
+import '../styles/ProductTable.scss'
+
+type SortKey = 'id' | 'name' | 'price' | 'stockQuantity' | 'isActive'
+type SortDir = 'asc' | 'desc'
 
 interface Props {
   products: Product[]
@@ -7,84 +12,197 @@ interface Props {
   onHistory: (product: Product) => void
 }
 
+const MIN_COL = 50
+
 export function ProductTable({ products, onEdit, onDelete, onHistory }: Props) {
-  if (products.length === 0) {
+  const [sortKey, setSortKey] = useState<SortKey | null>(null)
+  const [sortDir, setSortDir] = useState<SortDir>('asc')
+  const [colWidths, setColWidths] = useState<number[] | null>(null)
+  const [resizingCol, setResizingCol] = useState<number | null>(null)
+
+  const theadRef = useRef<HTMLTableSectionElement>(null)
+
+  function handleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortKey(key)
+      setSortDir('asc')
+    }
+  }
+
+  function startResize(colIdx: number, e: React.MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+
+    const ths = theadRef.current?.querySelectorAll<HTMLTableCellElement>('th')
+    if (!ths) return
+    const widths = Array.from(ths).map(th => th.offsetWidth)
+
+    const startX = e.clientX
+    const startWidth = widths[colIdx]
+
+    setResizingCol(colIdx)
+    setColWidths([...widths])
+
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+
+    function onMove(ev: MouseEvent) {
+      const newWidth = Math.max(MIN_COL, startWidth + ev.clientX - startX)
+      setColWidths(prev => {
+        if (!prev) return prev
+        const next = [...prev]
+        next[colIdx] = newWidth
+        return next
+      })
+    }
+
+    function onUp() {
+      setResizingCol(null)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+    }
+
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup', onUp)
+  }
+
+  const sorted = useMemo(() => {
+    if (!sortKey) return products
+    return [...products].sort((a, b) => {
+      let cmp = 0
+      switch (sortKey) {
+        case 'id':            cmp = a.id - b.id; break
+        case 'name':          cmp = a.name.localeCompare(b.name, 'cs'); break
+        case 'price':         cmp = a.price - b.price; break
+        case 'stockQuantity': cmp = a.stockQuantity - b.stockQuantity; break
+        case 'isActive':      cmp = (b.isActive ? 1 : 0) - (a.isActive ? 1 : 0); break
+      }
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+  }, [products, sortKey, sortDir])
+
+  function thBtn(key: SortKey, align?: 'left' | 'center') {
+    return ['th-sort', align && `th-sort--${align}`, sortKey === key ? `th-sort--${sortDir}` : '']
+      .filter(Boolean).join(' ')
+  }
+
+  function handle(colIdx: number) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-16 text-center">
-        <p className="text-gray-400 text-sm">Žádné produkty nenalezeny.</p>
-      </div>
+      <span
+        className={`col-resize${resizingCol === colIdx ? ' col-resize--active' : ''}`}
+        onMouseDown={e => startResize(colIdx, e)}
+      />
     )
   }
 
+  if (sorted.length === 0) {
+    return <div className="product-table product-table--empty">Žádné produkty nenalezeny.</div>
+  }
+
+  const tableClass = `product-table__table${colWidths ? ' product-table__table--fixed' : ''}`
+
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-gray-50 border-b border-gray-200">
-            <th className="text-left text-xs font-semibold text-gray-400 uppercase tracking-wider px-5 py-3.5">Produkt</th>
-            <th className="text-right text-xs font-semibold text-gray-400 uppercase tracking-wider px-5 py-3.5">Cena</th>
-            <th className="text-right text-xs font-semibold text-gray-400 uppercase tracking-wider px-5 py-3.5">Sklad</th>
-            <th className="text-center text-xs font-semibold text-gray-400 uppercase tracking-wider px-5 py-3.5">Stav</th>
-            <th className="text-right text-xs font-semibold text-gray-400 uppercase tracking-wider px-5 py-3.5">Akce</th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map(p => (
-            <tr key={p.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50/50 transition-colors">
-              <td className="px-5 py-4">
-                <span className="font-medium text-gray-900">{p.name}</span>
-                <span className="ml-2 text-xs text-gray-400">#{p.id}</span>
-              </td>
-              <td className="px-5 py-4 text-right font-semibold text-gray-900">
-                {p.price.toFixed(2)} Kč
-              </td>
-              <td className="px-5 py-4 text-right">
-                <span className={`font-medium ${p.stockQuantity === 0 ? 'text-red-500' : p.stockQuantity < 10 ? 'text-amber-500' : 'text-gray-700'}`}>
-                  {p.stockQuantity} ks
-                </span>
-              </td>
-              <td className="px-5 py-4 text-center">
-                {p.isActive ? (
-                  <span className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-xs font-medium px-2 py-0.5 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                    Aktivní
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-500 text-xs font-medium px-2 py-0.5 rounded-full">
-                    <span className="w-1.5 h-1.5 rounded-full bg-gray-400" />
-                    Neaktivní
-                  </span>
-                )}
-              </td>
-              <td className="px-5 py-4 text-right">
-                <div className="flex items-center justify-end gap-1">
-                  <button
-                    onClick={() => onHistory(p)}
-                    title="Historie cen"
-                    className="text-xs text-gray-400 hover:text-gray-700 px-2 py-1 rounded hover:bg-gray-100 transition"
-                  >
-                    Historie
-                  </button>
-                  <button
-                    onClick={() => onEdit(p)}
-                    title="Upravit"
-                    className="text-xs text-[#e8522a] hover:text-[#c94420] px-2 py-1 rounded hover:bg-[#fdf3ef] transition font-medium"
-                  >
-                    Upravit
-                  </button>
-                  <button
-                    onClick={() => onDelete(p)}
-                    title="Odebrat"
-                    className="text-xs text-red-500 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50 transition"
-                  >
-                    Odebrat
-                  </button>
-                </div>
-              </td>
+    <div className="product-table">
+      <div className="product-table__scroll">
+        <table
+          className={tableClass}
+          style={colWidths ? { tableLayout: 'fixed' } : { tableLayout: 'auto', width: '100%' }}
+        >
+          {colWidths && (
+            <colgroup>
+              {colWidths.map((w, i) => <col key={i} style={{ width: `${w}px` }} />)}
+            </colgroup>
+          )}
+          <thead ref={theadRef}>
+            <tr>
+              <th>
+                <button className={thBtn('id')} onClick={() => handleSort('id')}>
+                  # <span className="th-sort__icon" />
+                </button>
+                {handle(0)}
+              </th>
+              <th>
+                <button className={thBtn('name', 'left')} onClick={() => handleSort('name')}>
+                  Produkt <span className="th-sort__icon" />
+                </button>
+                {handle(1)}
+              </th>
+              <th>
+                <button className={thBtn('price')} onClick={() => handleSort('price')}>
+                  Cena <span className="th-sort__icon" />
+                </button>
+                {handle(2)}
+              </th>
+              <th>
+                <button className={thBtn('stockQuantity')} onClick={() => handleSort('stockQuantity')}>
+                  Sklad <span className="th-sort__icon" />
+                </button>
+                {handle(3)}
+              </th>
+              <th>
+                <button className={thBtn('isActive', 'center')} onClick={() => handleSort('isActive')}>
+                  Stav <span className="th-sort__icon" />
+                </button>
+                {handle(4)}
+              </th>
+              <th className="th-actions">Akce</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sorted.map(p => (
+              <tr key={p.id} className={!p.isActive ? 'product-table__row--inactive' : ''}>
+                <td className="td-id">{p.id}</td>
+                <td>
+                  <span className="product-name">
+                    {p.name}
+                    <span className="product-name__id">#{p.id}</span>
+                  </span>
+                </td>
+                <td data-label="Cena" className="td-price">{p.price.toFixed(2)} Kč</td>
+                <td data-label="Sklad">
+                  <span className={`stock-count${p.stockQuantity === 0 ? ' stock-count--empty' : p.stockQuantity < 10 ? ' stock-count--low' : ''}`}>
+                    {p.stockQuantity.toLocaleString('cs-CZ')} ks
+                  </span>
+                </td>
+                <td data-label="Stav">
+                  {p.isActive ? (
+                    <span className="status-badge status-badge--active" title="Aktivní">
+                      <span className="status-badge__dot" />
+                      <span className="status-badge__label">Aktivní</span>
+                    </span>
+                  ) : (
+                    <span className="status-badge status-badge--inactive" title="Neaktivní">
+                      <span className="status-badge__dot" />
+                      <span className="status-badge__label">Neaktivní</span>
+                    </span>
+                  )}
+                </td>
+                <td>
+                  <div className="row-actions">
+                    <button onClick={() => onHistory(p)} title="Historie cen" className="btn-row btn-row--history">
+                      Historie
+                    </button>
+                    {p.isActive && (
+                      <>
+                        <button onClick={() => onEdit(p)} title="Upravit" className="btn-row btn-row--edit">
+                          Upravit
+                        </button>
+                        <button onClick={() => onDelete(p)} title="Deaktivovat" className="btn-row btn-row--remove">
+                          Odebrat
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
